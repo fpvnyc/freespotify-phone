@@ -78,6 +78,7 @@ const S = {
   pending: null,                         // song waiting for the player to load
   restore: false,                        // cold open: arm the player, do not play
   skips: 0,                              // unplayable videos in a row
+  ad: false,                             // a YouTube ad is on screen
   query: '', lastResults: null, lastAt: 0
 };
 {
@@ -216,6 +217,7 @@ function onState(e) {
  * bad video id. All of them are "skip it and say so". */
 function onError(e) {
   const song = current();
+  S.ad = false;
   const why = ({ 2: 'bad video id', 5: 'player cannot play it',
                  100: 'deleted or private', 101: 'embedding blocked',
                  150: 'embedding blocked' })[e.data] || ('error ' + e.data);
@@ -243,6 +245,7 @@ function cue(song) {
   if (!S.ready || !YTP) { S.pending = song; loadAPI(); return; }
   // On a cold open we only arm the player with where you left off. Starting the
   // music by itself would be rude, and iOS blocks it without a tap anyway.
+  S.ad = false;
   const restore = S.restore; S.restore = false;
   if (!restore) busy(true, 'Loading');
   try {
@@ -309,8 +312,10 @@ function prev() {
 function togglePlay() {
   if (!S.queue.length) return;
   try {
-    if (S.playing) YTP.pauseVideo();
-    else if (YTP && YTP.getPlayerState && YTP.getPlayerState() === -1) cue(current());
+    if (S.playing || S.ad) { YTP.pauseVideo(); S.playing = false; syncPlay(); return; }
+    /* Genuinely unstarted - nothing has been loaded into the player yet. During
+       an ad the state looks the same, which is why S.ad is checked first. */
+    if (YTP.getPlayerState() === -1 && !(YTP.getCurrentTime() > 0)) cue(current());
     else YTP.playVideo();
   } catch (e) { cue(current()); }
 }
@@ -383,9 +388,30 @@ function closeSheet() {
 }
 
 function tick() {
-  if (!YTP || !YTP.getDuration || !S.sheet) return;
-  let cur = 0, dur = 0;
-  try { cur = YTP.getCurrentTime() || 0; dur = YTP.getDuration() || 0; } catch (e) { return; }
+  if (!YTP || !YTP.getDuration) return;
+  let cur = 0, dur = 0, st = -1;
+  try {
+    st = YTP.getPlayerState(); cur = YTP.getCurrentTime() || 0; dur = YTP.getDuration() || 0;
+  } catch (e) { return; }
+
+  /* YouTube plays its ads outside the state machine: getPlayerState stays at
+     UNSTARTED and no event fires, while the clock runs. Without this the play
+     button would show "play" over a playing ad, and pressing it would reload
+     the video and earn you a second ad. */
+  const ad = st === -1 && cur > 0;
+  if (ad !== S.ad) {
+    S.ad = ad;
+    if (ad) { S.playing = true; busy(true, 'Ad'); } else { busy(false); }
+    syncPlay();
+  }
+
+  if (!S.sheet) return;
+  if (S.ad) {
+    $('#sh-cur').textContent = 'Ad';
+    $('#sh-dur').textContent = mmss(cur);
+    $('#sh-fill').style.width = '0%';
+    return;
+  }
   $('#sh-cur').textContent = mmss(cur);
   $('#sh-dur').textContent = mmss(dur);
   $('#sh-fill').style.width = (dur ? (cur / dur) * 100 : 0) + '%';

@@ -2,7 +2,7 @@
    needs the network - this caches nothing from YouTube.
 
    Bump VERSION whenever you publish, or phones keep the old shell. */
-const VERSION = 'fs-1';
+const VERSION = 'fs-2';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './config.js',
   './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'
