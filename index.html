@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FreeSpotify">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>FreeSpotify</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="main">
+  <header id="topbar">
+    <div class="brand"><span class="dot"></span> FreeSpotify</div>
+    <div id="status"></div>
+  </header>
+  <section id="view"></section>
+</main>
+
+<!-- The IFrame player. This element is created once and never moved in the
+     DOM - re-parenting an iframe reloads it in Safari, which would stop the
+     music. Docked and full-screen are the same element, resized by CSS. -->
+<div id="yt" class="dock hidden">
+  <div id="ytstage"><div id="ytplayer"></div></div>
+  <div id="ytbar">
+    <div id="np" role="button" tabindex="0">
+      <div id="np-title">Nothing playing</div>
+      <div id="np-artist"></div>
+    </div>
+    <div id="npbtns">
+      <button id="np-like" class="icon" title="Like">&#9825;</button>
+      <button id="prev" class="icon" title="Previous">&#9198;</button>
+      <button id="play" class="playbtn" title="Play">&#9654;</button>
+      <button id="next" class="icon" title="Next">&#9197;</button>
+      <button id="expand" class="icon" title="Full screen">&#9650;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full-screen now playing. The video itself is #yt above, which slides into
+     the gap left by .ytslot when this is open. -->
+<div id="sheet" class="hidden">
+  <div class="sheet-grip" id="sheet-close">&#9662;</div>
+  <div class="ytslot"></div>
+  <div class="sh-meta">
+    <div id="sh-title"></div>
+    <div id="sh-artist"></div>
+  </div>
+  <div class="sh-seek">
+    <div id="sh-bar"><div id="sh-fill"></div></div>
+    <div class="sh-times"><span id="sh-cur">0:00</span><span id="sh-dur">0:00</span></div>
+  </div>
+  <div class="sh-btns">
+    <button id="sh-shuffle" title="Shuffle">&#8646;</button>
+    <button id="sh-prev" title="Previous">&#9198;</button>
+    <button id="sh-play" class="big" title="Play">&#9654;</button>
+    <button id="sh-next" title="Next">&#9197;</button>
+    <button id="sh-repeat" title="Repeat">&#8635;</button>
+  </div>
+  <div class="sh-extra">
+    <button id="sh-like">&#9825; Like</button>
+    <button id="sh-queue">&#9776; Queue</button>
+    <button id="sh-yt">&#8599; YouTube</button>
+  </div>
+</div>
+
+<nav id="tabbar">
+  <button data-view="home"><span>&#9834;</span>Home</button>
+  <button data-view="search"><span>&#9906;</span>Search</button>
+  <button data-view="library"><span>&#9776;</span>Library</button>
+  <button data-view="queue"><span>&#9835;</span>Queue</button>
+</nav>
+
+<div id="menu" class="hidden"></div>
+<div id="toast"></div>
+<div id="modal" class="hidden"><div class="box"><div id="modal-body"></div></div></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
